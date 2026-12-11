@@ -9,7 +9,9 @@ Run from the ml-service directory:
 """
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException, Response, status
+from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
@@ -28,6 +30,16 @@ app.add_middleware(
 )
 
 model = Model()
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """Report which field failed without echoing the submitted value.
+
+    Echoing it breaks on non-finite numbers (NaN cannot be encoded as JSON) and has no use for the client.
+    """
+    errors = [{"field": ".".join(str(p) for p in e["loc"][1:]) or "body", "message": e["msg"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": "Invalid input: " + "; ".join(f"{e['field']}: {e['message']}" for e in errors), "errors": errors})
 
 _NOT_TRAINED = "Model not trained yet. Run: python model/train.py"
 

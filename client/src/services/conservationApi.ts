@@ -37,6 +37,20 @@ export interface RiskByBucket {
     high_risk_rate: number;
 }
 
+export interface ClassResult { category: string; precision: number; recall: number; f1: number; support: number }
+
+export interface Evaluation {
+    holdout_size: number;
+    per_class: ClassResult[];
+    confusion_matrix: { labels: string[]; matrix: number[][] };
+    cv_accuracy_mean: number;
+    cv_accuracy_std: number;
+    /** Accuracy of guessing at random in proportion to class frequency. */
+    chance_accuracy: number;
+    /** Accuracy of always predicting the most common class. */
+    majority_baseline: number;
+}
+
 export interface InsightsResponse {
     total_species: number;
     category_distribution: Record<string, number>;
@@ -47,6 +61,9 @@ export interface InsightsResponse {
     average_range_size_by_category: Record<string, number>;
     risk_by_generation_length: RiskByBucket[];
     risk_by_range_size: RiskByBucket[];
+    /** Missing when the service was trained by an older script. */
+    evaluation?: Evaluation | null;
+    synthetic_data?: boolean;
 }
 
 /**

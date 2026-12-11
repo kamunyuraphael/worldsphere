@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
 import { Alert, Form, Spinner } from 'react-bootstrap';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -169,6 +170,10 @@ const RiskPredictorPanel = () => {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <p className="risk-result__note">
+              This is an illustration of the method. The model was trained on a synthetic dataset, so it is not an
+              assessment of any real species. <Link to="/dashboard">See how accurate it is</Link>.
+            </p>
           </div>
         )}
       </section>

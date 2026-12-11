@@ -11,6 +11,10 @@ _INJECTION_PATTERNS = (
     re.compile(r"\b(reveal|show|print|repeat)\b.{0,30}\b(system prompt|hidden prompt|developer message)\b", re.I),
     re.compile(r"\bignore\b.{0,25}\b(previous|prior|system|developer)\b.{0,20}\binstructions?\b", re.I),
     re.compile(r"\b(api key|secret key|environment variables?)\b", re.I),
+    re.compile(r"\b(disregard|forget|override)\b.{0,25}\b(previous|prior|above|earlier|all|your)\b.{0,20}\b(instructions?|rules|prompt)\b", re.I),
+    re.compile(r"\b(your|the)\b.{0,12}\b(system prompt|hidden (prompt|instructions)|initial instructions)\b", re.I),
+    re.compile(r"\b(developer|jailbreak|DAN) mode\b", re.I),
+    re.compile(r"\b(pretend|act)\b.{0,30}\b(no|without|free of)\b.{0,15}\b(rules|restrictions|limits|guidelines)\b", re.I),
 )
 
 

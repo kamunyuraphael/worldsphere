@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
-import { fetchTaxonImage, getTopCountries, STATUS_LABEL, type GbifCard as Card } from '../services/gbif';
+import { fetchTaxonImage, gbifThumbnail, getTopCountries, STATUS_LABEL, type GbifCard as Card } from '../services/gbif';
 import FavoriteButton from './FavoriteButton';
 
 /** Species card for GBIF results — lazily fetches a representative image and
@@ -16,6 +16,7 @@ const GbifSpeciesCard = ({ card }: { card: Card }) => {
   const [img, setImg] = useState<string | null>(card.image ?? null);
   const [tried, setTried] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
   const [places, setPlaces] = useState<string[]>([]);
   const imgFetched = useRef(false);
   const placesFetched = useRef(false);
@@ -58,11 +59,12 @@ const GbifSpeciesCard = ({ card }: { card: Card }) => {
       <div className="gcard__media">
         {img ? (
           <img
-            src={img}
+            src={thumbFailed ? img : gbifThumbnail(img)}
             alt={card.name}
             loading="lazy" decoding="async"
             className={loaded ? 'is-loaded' : ''}
             onLoad={() => setLoaded(true)}
+            onError={() => { if (!thumbFailed) setThumbFailed(true); else setLoaded(true); }}
           />
         ) : (
           <div className={`gcard__ph ${tried ? 'is-static' : ''}`} aria-hidden="true" />

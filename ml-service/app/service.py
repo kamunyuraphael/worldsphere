@@ -66,6 +66,8 @@ class Model:
             "population_trend_distribution": dist("population_trend"),
             "feature_importance": self.meta["feature_importance"],
             "model_accuracy": float(self.meta["accuracy"]),
+            "evaluation": self.meta.get("evaluation"),
+            "synthetic_data": True,
             "average_range_size_by_category": avg_range,
             "risk_by_generation_length": buckets(
                 "generation_length_years", [0, 5, 10, 20, 1e9], ["0–5y", "5–10y", "10–20y", "20y+"]

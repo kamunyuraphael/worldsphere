@@ -153,23 +153,65 @@ export const searchSpecies = async (
   return { total: data.count, cards };
 };
 
-// Cache representative images so cards don't refetch across renders.
-const imageCache = new Map<number, string | null>();
+// ---- representative card images ------------------------------------------
+//
+// A results grid can ask for dozens of images at once. Left alone the browser fires every request
+// in parallel, which slows the search itself and the images that matter most. So requests go through
+// a small queue, identical in-flight requests are shared, and answers are kept for the session.
 
-export const fetchTaxonImage = async (key: number): Promise<string | null> => {
-  if (imageCache.has(key)) return imageCache.get(key)!;
-  try {
-    const data = await request<{ results: { media?: { identifier?: string; type?: string }[] }[] }>(
-      `/occurrence/search?taxonKey=${key}&mediaType=StillImage&limit=1`
-    );
-    const url = data.results?.[0]?.media?.find(m => m.identifier)?.identifier ?? null;
-    imageCache.set(key, url);
-    return url;
-  } catch {
-    imageCache.set(key, null);
-    return null;
-  }
+const MAX_IMAGE_REQUESTS = 4;
+let activeImageRequests = 0;
+const waiting: (() => void)[] = [];
+const releaseSlot = () => { activeImageRequests -= 1; waiting.shift()?.(); };
+const takeSlot = (): Promise<void> => {
+  if (activeImageRequests < MAX_IMAGE_REQUESTS) { activeImageRequests += 1; return Promise.resolve(); }
+  return new Promise(resolve => waiting.push(() => { activeImageRequests += 1; resolve(); }));
 };
+
+const IMAGE_STORE_KEY = 'worldsphere_gbif_images';
+const imageCache = new Map<number, string | null>();
+try {
+  const saved = JSON.parse(sessionStorage.getItem(IMAGE_STORE_KEY) ?? '{}') as Record<string, string | null>;
+  for (const [key, url] of Object.entries(saved)) imageCache.set(Number(key), url);
+} catch { /* storage unavailable: the in-memory cache still works */ }
+const persistImages = () => {
+  try { sessionStorage.setItem(IMAGE_STORE_KEY, JSON.stringify(Object.fromEntries(imageCache))); } catch { /* ignore */ }
+};
+const inFlight = new Map<number, Promise<string | null>>();
+
+export const fetchTaxonImage = (key: number): Promise<string | null> => {
+  if (imageCache.has(key)) return Promise.resolve(imageCache.get(key)!);
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const job = (async () => {
+    await takeSlot();
+    try {
+      const data = await request<{ results: { media?: { identifier?: string; type?: string }[] }[] }>(
+        `/occurrence/search?taxonKey=${key}&mediaType=StillImage&limit=1`
+      );
+      const url = data.results?.[0]?.media?.find(m => m.identifier)?.identifier ?? null;
+      imageCache.set(key, url);
+      persistImages();
+      return url;
+    } catch {
+      // Not cached: a temporary failure should be retried next visit, not remembered as "no image".
+      return null;
+    } finally {
+      releaseSlot();
+      inFlight.delete(key);
+    }
+  })();
+  inFlight.set(key, job);
+  return job;
+};
+
+/**
+ * A smaller rendition of a source photograph through GBIF's image cache, so a card downloads a few
+ * tens of kilobytes instead of the institution's full-size original. Callers fall back to the original
+ * address if the cache cannot serve it.
+ */
+export const gbifThumbnail = (url: string, width = 480): string =>
+  `https://api.gbif.org/v1/image/unsafe/${width}x/${encodeURIComponent(url)}`;
 
 // ---- detail page helpers --------------------------------------------------
 

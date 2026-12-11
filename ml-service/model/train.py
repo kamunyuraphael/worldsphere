@@ -20,8 +20,8 @@ from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
 
 import common as C
 
@@ -55,6 +55,31 @@ def aggregate_importances(pipe: Pipeline) -> list[dict]:
     return [{"feature": f, "importance": agg[f] / total} for f in ordered]
 
 
+def evaluate(pipe: Pipeline, X_te, y_te, X, y) -> dict:
+    """Honest evaluation: stratified holdout per-class results, confusion matrix and 5-fold CV.
+
+    Everything here is measured on the synthetic dataset, so it describes how well the model
+    learned that dataset's rules, not how well it predicts real species (Walker et al., 2020).
+    """
+    labels = C.CATEGORIES
+    pred = pipe.predict(X_te)
+    precision, recall, f1, support = precision_recall_fscore_support(y_te, pred, labels=labels, zero_division=0)
+    cv = cross_val_score(build_pipeline(), X, y, cv=StratifiedKFold(5, shuffle=True, random_state=42), scoring="accuracy")
+    shares = y.value_counts(normalize=True)
+    return {
+        "holdout_size": int(len(y_te)),
+        "per_class": [
+            {"category": c, "precision": float(p), "recall": float(r), "f1": float(f), "support": int(n)}
+            for c, p, r, f, n in zip(labels, precision, recall, f1, support)
+        ],
+        "confusion_matrix": {"labels": labels, "matrix": confusion_matrix(y_te, pred, labels=labels).tolist()},
+        "cv_accuracy_mean": float(cv.mean()),
+        "cv_accuracy_std": float(cv.std()),
+        "chance_accuracy": float((shares ** 2).sum()),
+        "majority_baseline": float(shares.max()),
+    }
+
+
 def main() -> None:
     os.makedirs(C.ARTIFACTS, exist_ok=True)
     df = C.generate_dataset()
@@ -66,6 +91,7 @@ def main() -> None:
     pipe.fit(X_tr, y_tr)
     accuracy = accuracy_score(y_te, pipe.predict(X_te))
     feature_importance = aggregate_importances(pipe)
+    evaluation = evaluate(pipe, X_te, y_te, X, y)
 
     # ...then refit on all data for the deployed model.
     pipe.fit(X, y)
@@ -73,9 +99,10 @@ def main() -> None:
     joblib.dump(pipe, C.MODEL_PATH)
     df.to_csv(C.DATASET_PATH, index=False)
     with open(C.META_PATH, "w") as fh:
-        json.dump({"accuracy": float(accuracy), "feature_importance": feature_importance}, fh, indent=2)
+        json.dump({"accuracy": float(accuracy), "feature_importance": feature_importance, "evaluation": evaluation}, fh, indent=2)
 
     print(f"Trained on {len(df)} species. Holdout accuracy = {accuracy:.3f}")
+    print(f"5-fold CV accuracy = {evaluation['cv_accuracy_mean']:.3f} +/- {evaluation['cv_accuracy_std']:.3f}; chance = {evaluation['chance_accuracy']:.3f}")
     print(f"Artifacts written to {C.ARTIFACTS}")
 
 

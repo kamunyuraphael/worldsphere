@@ -301,3 +301,20 @@
 }
 .dash-filters__reset:hover { background: var(--glass); }
 .dash__lede a { color: var(--accent-ink); }
+
+/* Model evaluation panel */
+.dash-eval { margin-bottom: 0.75rem; }
+.dash-eval__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin: 0.25rem 0 1rem; }
+.dash-eval__stats div { padding: 0.65rem 0.8rem; border: 1px solid var(--dash-border); border-radius: 10px; }
+.dash-eval__stats dt { font-size: 0.72rem; color: var(--dash-muted); }
+.dash-eval__stats dd { margin: 0.15rem 0 0; font-family: var(--dash-mono); font-size: 1.5rem; color: var(--dash-ink, inherit); }
+.dash-eval__stats small { font-size: 0.75rem; color: var(--dash-muted); }
+.dash-eval__tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+.dash-eval__scroll { overflow-x: auto; }
+.dash-eval__scroll:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.dash-eval__table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-family: var(--dash-mono); }
+.dash-eval__table caption { caption-side: top; text-align: left; padding-bottom: 0.4rem; font-family: inherit; color: var(--dash-muted); font-size: 0.72rem; }
+.dash-eval__table th, .dash-eval__table td { padding: 0.35rem 0.5rem; text-align: right; border-bottom: 1px solid var(--dash-border); }
+.dash-eval__table th[scope="row"], .dash-eval__table thead th:first-child { text-align: left; font-weight: 600; }
+.dash-eval__dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.45rem; }
+.dash-eval__hit { font-weight: 700; background: color-mix(in srgb, var(--accent) 18%, transparent); }

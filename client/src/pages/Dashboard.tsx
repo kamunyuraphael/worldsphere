@@ -10,12 +10,13 @@ import { useCountUp } from '../hooks/useCountUp';
 import { fetchConservationInsights, ConservationApiError, type InsightsResponse } from '../services/conservationApi';
 import { fetchIucnStats, type IucnStats } from '../services/iucnStats';
 import { CATEGORY_COLORS } from '../utils/chartColors';
-import { fetchTaxonImage, STATUS_LABEL, type GbifCard } from '../services/gbif';
+import { fetchTaxonImage, gbifThumbnail, STATUS_LABEL, type GbifCard } from '../services/gbif';
 import {
   fetchSpeciesOverview, fetchOccurrenceOverview, fetchRecordsByYear, fetchSpotlight, THREATENED,
   FILTER_COUNTRIES, filterCountryName,
   type SpeciesOverview, type OccurrenceOverview, type NamedCount,
 } from '../services/gbifStats';
+import ModelEvaluation from '../components/dashboard/ModelEvaluation';
 import './Dashboard.css';
 
 /**
@@ -156,6 +157,7 @@ const ChartTip = ({ active, payload, label }: any) => {
 
 const SpotlightCard = ({ card }: { card: GbifCard }) => {
   const [image, setImage] = useState<string | null>(null);
+  const [thumbFailed, setThumbFailed] = useState(false);
   useEffect(() => {
     let alive = true;
     fetchTaxonImage(card.key).then(url => { if (alive) setImage(url); });
@@ -164,7 +166,7 @@ const SpotlightCard = ({ card }: { card: GbifCard }) => {
   return (
     <Link to={`/explore/${card.key}`} className="dash-species-card">
       <div className="dash-species-card__media">
-        {image ? <img src={image} alt={card.name} loading="lazy" /> : <div className="dash-species-card__placeholder" aria-hidden="true" />}
+        {image ? <img src={thumbFailed ? image : gbifThumbnail(image)} alt={card.name} loading="lazy" onError={() => setThumbFailed(true)} /> : <div className="dash-species-card__placeholder" aria-hidden="true" />}
         {card.status && (
           <span className="dash-species-card__badge" style={{ background: `${STATUS_COLORS[card.status] ?? '#8fb2a9'}26`, color: STATUS_COLORS[card.status] ?? '#8fb2a9' }}>
             {card.status}
@@ -525,6 +527,8 @@ const Dashboard = () => {
                   </BarChart>
                 </Panel>
               </div>
+
+              {insights.evaluation && <ModelEvaluation accuracy={insights.model_accuracy} evaluation={insights.evaluation} />}
 
               <div className="dash-grid" style={{ marginBottom: '0.75rem' }}>
                 <Panel title="Conservation Status" subtitle={`Distribution across ${insights.total_species} species`}>
